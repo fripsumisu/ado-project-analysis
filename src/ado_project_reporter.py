@@ -2,6 +2,7 @@ import base64
 import sys
 from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser
 import ado_project_analyser as apa
+import requests_utils as req_utils
 
 parser = ArgumentParser(prog="Azure DevOps Project Analyser",
                         description="A client script for querying an Azure Projects, collecting repo meta-data and compiling a JSON report of findings",
@@ -31,7 +32,7 @@ else:
 
     proxy_arg = args.proxy
     if proxy_arg is not None:
-        proxies = apa.build_proxies(proxy_user=args.proxyuser,
+        proxies = req_utils.build_proxies(proxy_user=args.proxyuser,
                                     proxy_pswd=args.proxypswd,
                                     proxy_endpoint=proxy_arg)
         apa.get_project_details(org_name=args.org, proj_name=args.project, token=encoded_token, proxies=proxies)

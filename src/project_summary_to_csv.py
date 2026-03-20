@@ -70,8 +70,8 @@ def get_repo_row(repo_obj):
 
 
 # Assume this file name in the local directory
-report_summary_json = "project-summary.json"
-report_filename_csv = "project-summary.csv"
+report_summary_json = "digital-customer-data.json"
+report_filename_csv = "digital-customer-data.csv"
 
 project_json = read_json_file(file_path=report_summary_json)
 write_csv_summary(project_json)

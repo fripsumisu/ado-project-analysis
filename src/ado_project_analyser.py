@@ -5,16 +5,9 @@ import requests
 from requests import RequestException
 from requests.utils import DEFAULT_CA_BUNDLE_PATH
 
-import ado_repo_analyser
+import git_repo_analyser
+from src.requests_utils import get_request_headers
 
-
-def build_proxies(proxy_user: str,
-                  proxy_pswd: str,
-                  proxy_endpoint: str):
-    return {
-        'http': f'http://{proxy_user}:{proxy_pswd}@{proxy_endpoint}',
-        'https': f'http://{proxy_user}:{proxy_pswd}@{proxy_endpoint}',
-    }
 
 def get_repo_details(ado_repo_id: str, project_repos_url: str, headers: dict, **proxies):
 
@@ -37,17 +30,14 @@ def get_repo_details(ado_repo_id: str, project_repos_url: str, headers: dict, **
         }
         if cur_repo['size'] > 0:
             cur_repo['defaultBranch'] = raw_ado_response['defaultBranch']
-            repo_summary = ado_repo_analyser.get_repo_stats(ado_repo_summary=cur_repo)
+            repo_summary = git_repo_analyser.get_repo_stats(git_repo_summary=cur_repo)
             return repo_summary
         else:
             return cur_repo
 
 
 def get_project_details(org_name: str, proj_name: str, token: str, **proxies):
-    headers = {
-        'Accept': 'application/json',
-        'Authorization': 'Basic ' + token
-    }
+    headers = get_request_headers(token=token)
     project_repos_url = get_project_repos_url(org_name, proj_name)
     print("DEBUG - Default CA Bundle Path:  " + DEFAULT_CA_BUNDLE_PATH)
     if proxies is None:
@@ -75,7 +65,7 @@ def get_project_details(org_name: str, proj_name: str, token: str, **proxies):
                                         project_repos_url=project_repos_url,
                                         headers=headers,
                                         proxies=proxies)
-            print("Parsed repo " + cur_repo["name"])
+            print("\nParsed repo " + cur_repo["name"])
             project_repos.append(cur_repo)
 
         project_summary["projectRepos"] = project_repos

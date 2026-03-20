@@ -1,6 +1,6 @@
 import unittest
 
-from src import ado_repo_analyser
+from src import git_repo_analyser
 
 
 class AdoRepoAnalyserTest(unittest.TestCase):
@@ -13,7 +13,7 @@ class AdoRepoAnalyserTest(unittest.TestCase):
             'repoId': 'd48cdc92-6b3c-486f-aa27-e635ea5ad617',
             'size': 19969047
         }
-        updated_repo = ado_repo_analyser.get_repo_stats(ado_repo_summary=sample_repo)
+        updated_repo = git_repo_analyser.get_repo_stats(git_repo_summary=sample_repo)
         self.assertTrue('branches' in updated_repo, "No branches found for test repo")
 
 
