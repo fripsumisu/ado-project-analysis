@@ -62,12 +62,12 @@ def get_api_page(url: str, headers: dict, params: dict) -> tuple[list[dict], str
     return values, response.headers.get("x-ms-continuationtoken")
 
 
-def get_api_items(url: str, headers: dict, **params) -> list[dict]:
+def get_api_items(url: str, headers: dict, _get_page=None, **params) -> list[dict]:
     query = {"api-version": "7.1", **params}
     items = []
     seen_tokens = set()
     while True:
-        page, continuation_token = get_api_page(url, headers, query)
+        page, continuation_token = (_get_page or get_api_page)(url, headers, query)
         items.extend(page)
         if not continuation_token:
             return items
@@ -129,9 +129,17 @@ def write_pipeline_report(org_name: str, token: str,
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        import sys
+        argv = sys.argv[1:]
+    if argv and argv[0] == "agent-concurrency":
+        from agent_concurrency import main as concurrency_main
+        return concurrency_main(argv[1:], get_api_items)
+
     parser = ArgumentParser(
         prog="ado_pipeline_reporter",
         description="Export Azure DevOps pipeline definitions and latest builds to CSV.",
+        epilog="For agent-job concurrency: ado_pipeline_reporter agent-concurrency --help",
         formatter_class=ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("-o", "--organisation", "--org", required=True,

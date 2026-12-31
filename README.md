@@ -102,6 +102,81 @@ $env:PYTHONPATH = "$PWD\src"
 python -m unittest discover -s src\test -p test_ado_pipeline_reporter.py
 ```
 
+### Self-hosted agent-job concurrency
+
+The pipeline reporter also provides `agent-concurrency`. From `src`, for example:
+
+```powershell
+python -m ado_pipeline_reporter agent-concurrency -o <org-name> -t <pat-token>
+python -m ado_pipeline_reporter agent-concurrency -o <org-name> -t <pat-token> --months 6
+python -m ado_pipeline_reporter agent-concurrency -o <org-name> -t <pat-token> --from 2026-09-01 --to 2026-12-01 --verbose
+```
+
+`--organisation` / `--org` and `--token` use the same organisation and PAT as the existing reporter.
+Use a PAT with **Project and Team (Read)**, **Build (Read)** and **Agent Pools (Read)** permissions,
+plus access to every project, build timeline, project agent queue and organisation pool to be analysed.
+Avoid exposing PATs in shell history or process listings. `--verbose` enables diagnostic logging.
+
+The default period is the preceding three calendar months ending at the UTC execution timestamp;
+`--months` changes the number of months. Calendar subtraction clamps the day to the last day of
+the target month. `--to` overrides the end and `--from` overrides the start independently. If
+only `--to` is given, the start is `--months` before that end; if only `--from` is given, the
+end is the execution timestamp. Dates mean midnight UTC; timestamps must include `Z` or a numeric
+UTC offset. Intervals are half-open `[start, end)`, preserve fractional seconds, and must have
+start before end.
+
+The command uses Azure DevOps Services REST API 7.1: organisation projects, each project's
+builds, build timelines (including referenced previous-attempt timelines), project Distributed
+Task queues, and organisation Distributed Task pools. It follows continuation tokens, applies
+HTTP timeouts, and retries transient failures and rate limits with backoff. It lists builds
+queued before the period end without a lower bound, including visible deleted builds, so builds
+that began before the period are not excluded by a start-time filter. Builds known to have
+finished before the period are skipped. This can require a large number of API requests. Classic
+release executions and other workloads not represented by the Build API are outside this scope.
+
+Each timeline `Job` record with a worker, start time and execution `queueId` is attributed via
+that project's queue to the organisation pool; the pool's `isHosted` flag excludes
+service-managed pools. Microsoft documents `isHosted` as service-managed, so validate
+the classification of managed or elastic pool types separately; it is not an independent
+historical record of infrastructure ownership. No attribution is made from the pipeline definition's current pool or
+from an agent name. Queue and pool lookup reflects the metadata available **now**: a deleted,
+inaccessible or changed historical queue or pool can prevent or invalidate attribution. Agentless
+jobs are not counted; records without sufficient information to distinguish an agentless job
+from an incompletely recorded agent job are reported as unresolved. Skipped jobs are excluded.
+Timeline job start and finish are used as execution boundaries, not build run timestamps or
+queue timestamps. The public timeline schema describes these as record times; it does not
+independently guarantee the agent-allocation boundary. Queue wait is therefore not reported or
+added to concurrency. Distinct attempts are counted independently and duplicate records are
+deduplicated by project, build, record ID and attempt. A referenced prior attempt that cannot be
+retrieved is reported as incomplete.
+
+Job intervals are clipped to the reporting period. A job still in progress at collection is
+counted through the earlier of the period end and the analysis snapshot; if the requested end
+is in the future, its unknown remainder is flagged incomplete. Other jobs with missing or
+malformed timestamps are excluded and flagged, rather than assumed to run to the end. Events at
+the same timestamp are combined so jobs ending there do not overlap jobs starting there.
+The report includes the observed organisation-wide peak and its first timestamp, all periods
+and total seconds at that peak, and the contributing jobs; the time-weighted average and 95th
+percentile; execution hours; and per-pool peak, jobs, hours, distinct observed agent names and
+distinct project/pipeline IDs. Agent names are not stable identities, so the agent count is a
+count of names rather than a verified count of physical machines. Individual pool peaks can
+occur at different times and must not be added to obtain the organisation-wide peak.
+
+The result is **observed serviced demand**, not total demand: jobs waiting for agents or
+parallel-job capacity can make demand higher. It is not necessarily an exact historical maximum.
+The report is **Partial** when an API failure, missing prior attempt, deleted build, unresolved
+job or other detected problem affects the analysis; warnings identify the affected records.
+Otherwise it is **Unverified**, not Complete, because project visibility, expired or permanently
+deleted build/timeline history and historical queue mapping cannot be proven from these APIs.
+Successful empty responses do not prove history is complete. Compare the period with the
+organisation's retention policies and permissions before making capacity decisions.
+
+By default, the summary is written to the repository's `output/concurrency.csv`, regardless of
+the working directory. Use `--output PATH` to select a different summary path. Sibling files using the same basename
+and `-pools.csv`, `-peak-periods.csv`, `-peak-jobs.csv` and `-issues.csv` suffixes contain the
+per-pool, peak-period, first-peak job and diagnostic records respectively. Timestamps are ISO
+8601 UTC. Output may contain project, pipeline and agent names, but never PATs.
+
 ## ADO Repo Branch Reporter - Usage
 This module [ado_repo_branch_reporter](src/ado_repo_branch_reporter.py) offers a quick and easy means to extract a list of branches (refs) created against a specified Git repo whose remote is managed an ADO project.
 Once again this is a command-line script which as well as listing remote branches to a csv file for analysis, can also be used for the bulk removal of dead or dormant branches.
