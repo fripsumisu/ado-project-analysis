@@ -1,5 +1,5 @@
-import csv
 import json
+from csv_utils import OUTPUT_DIRECTORY, write_csv_rows
 
 
 def read_json_file(file_path: str):
@@ -25,12 +25,8 @@ def write_csv_summary(json_summary):
                "Num_Dud_Tests"]
 
     # Create and write to the CSV file
-    with open(report_filename_csv, mode="w", newline="") as f:
-        writer = csv.writer(f)
-        # Write the header row
-        writer.writerow(headers)
-        for repo in repo_list:
-            writer.writerow(get_repo_row(repo_obj=repo))
+    write_csv_rows(report_filename_csv, headers,
+                   (get_repo_row(repo_obj=repo) for repo in repo_list))
 
 
 def get_repo_row(repo_obj):
@@ -71,7 +67,8 @@ def get_repo_row(repo_obj):
 
 # Assume this file name in the local directory
 report_summary_json = "digital-customer-data.json"
-report_filename_csv = "digital-customer-data.csv"
+report_filename_csv = OUTPUT_DIRECTORY / "digital-customer-data.csv"
 
-project_json = read_json_file(file_path=report_summary_json)
-write_csv_summary(project_json)
+if __name__ == "__main__":
+    project_json = read_json_file(file_path=report_summary_json)
+    write_csv_summary(project_json)
