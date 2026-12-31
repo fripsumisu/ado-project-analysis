@@ -1,6 +1,35 @@
+# IDE metadata
 .idea/
-.venv/*
-**/__pycache__/*
+.vscode/
+*.iml
+*.sublime-workspace
+.project
+.pydevproject
+.settings/
+
+# Python environments and bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python build and test artifacts
+.tox/
+.nox/
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
 **/temp/*
 

@@ -2,6 +2,19 @@
 A simple command line app built around Python _requests_ calls to MS Azure Devops projects to get a summary of projects and repositories.  It also uses [GitPython](https://github.com/gitpython-developers/GitPython) to examine repo health.
 Currently _WIP_
 
+## Setup and tests
+
+Python 3.10 or later is required. Install tox and run it from the repository root:
+
+```shell
+python -m pip install "tox>=4"
+python -m tox
+```
+
+Tox creates its own environment in `.tox`, installs the dependencies in
+`requirements.txt`, and runs all unittest modules in `src/test` whose names
+contain `test`. The tests do not require Azure DevOps credentials.
+
 ## Project Reporter - Usage
 The module [ado_project_reporter](src/ado_project_reporter.py) is a simple command line utility to be used for generating a report in JSON format summarising a project, along with it's constituent Git repos, managed in Microsoft's Azure DevOps CI/CD platform.
 The script will use the ADO APIs to collate and summary of the project and associated code repositories before cloning each of these to local _temp_ directory and using the _GitPython_ library to collate some figures on numbers of branches, files, possible test files, and attempt to identify the numbers of associated test files.
