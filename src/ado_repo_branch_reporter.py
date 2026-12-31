@@ -3,6 +3,7 @@ import sys
 from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser
 import requests_utils as req_utils
 import ado_repo_branch_manager as arbm
+from csv_utils import OUTPUT_DIRECTORY
 
 parser = ArgumentParser(prog="Azure DevOps Repo Branch Manager",
                         description="A client script for querying Git repos managed in a specified Azure DevOps project remote. The script currently supports the listing and pruning of branches in a specified repo.",
@@ -18,8 +19,8 @@ parser.add_argument("-r", "--repo",
 parser.add_argument("-b", "--branch",
                     help="Optional, the name of the Git branch to be referenced.")
 parser.add_argument("-d", "--dir",
-                    help="Optional, relative path of the directory to hold the csv file of repo branches.",
-                    default="../output")
+                    help="Optional, directory holding the branch CSV file to prune.",
+                    default=str(OUTPUT_DIRECTORY))
 parser.add_argument("-f", "--file",
                     help="Optional, the name of the csv file holding the branch names.")
 parser.add_argument("-p", "--proxy",
@@ -52,6 +53,7 @@ else:
     repo_name = args.repo
     repo_id = None
     working_dir = args.dir
+    proxies = {}
     if proxy_arg is not None:
         proxies = req_utils.build_proxies(proxy_user=args.proxyuser,
                                           proxy_pswd=args.proxypswd,
@@ -71,7 +73,7 @@ else:
                                                      headers=req_headers,
                                                      proxies=proxies)
 
-            arbm.write_csv_branch_summary(directory="../output",
+            arbm.write_csv_branch_summary(directory=str(OUTPUT_DIRECTORY),
                                           repo_name=repo_name,
                                           ado_branch_summary=branch_summary)
         else:

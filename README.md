@@ -34,8 +34,60 @@ python -m ado_project_reporter -pj <my-project-name> -o <my-ado-org> -tk <my-pat
 ```
 ### CSV Summary
 To summarise the ado-report JSON out further, there is the [project_summary_to_csv.py](src/project_summary_to_csv.py) for write a summary of each repo in the ADO project to a row in a csv file.
-Be sure to update the input/output file names to suit.
+Be sure to update the input/output file names to suit. Generated summary CSV files are saved under the repository's `output` directory.
 
+
+## ADO Pipeline Reporter - Usage
+The [ado_pipeline_reporter](src/ado_pipeline_reporter.py) module exports pipeline definitions and their latest build information to a single CSV file. It requires Python 3.10+ and the existing `requests` dependency. Run it from the `src` directory:
+
+```powershell
+Set-Location src
+python -m ado_pipeline_reporter -o <org-name> -t <pat-token> -pj "<project-name>"
+```
+
+`-o` / `--organisation` (also `--org`) and `-t` / `--token` are mandatory.
+`-pj` / `--project` is optional; omit it to query all projects in the organisation:
+
+```powershell
+python -m ado_pipeline_reporter -o <org-name> -t <pat-token>
+```
+
+The PAT needs **Build (Read)** permissions and access to the projects being queried; organisation-wide reporting also needs **Project and Team (Read)** permissions to list projects.
+
+Reports are written to the repository's `output` directory (created automatically), regardless of the working directory:
+- One project: `<org-name>+<project-name>+pipelines+YYYY-MM-DD+.csv`
+- All projects: `<org-name>+pipelines+YYYY-MM-DD+.csv`
+
+The date is the local date of report generation. Running the same report again on the same day overwrites that file.
+Each pipeline produces one row, with exactly these columns in order:
+
+| CSV column | JSON property |
+| --- | --- |
+| Project-Name | Definition `project.name` |
+| Pipeline-ID | Definition `id` |
+| Pipeline-Name | Definition `name` |
+| Pipeline-Status | Definition `queueStatus` |
+| Pipeline-Type | Definition `type` |
+| Pipeline-Created | Definition `createdDate`, date before `T` only |
+| Agent-Pool | Definition `queue.name` |
+| Date-Time-Last-Built | Build `startTime`, formatted as `YYYY-MM-DDTHH:MM:SS` |
+| Last-Build-Status | Build `status` (not `result`) |
+
+The reporter uses API version 7.1, follows continuation tokens for projects and definitions, and requests full definition properties.
+For each pipeline, it queries `build/builds` with `definitions=<pipeline-id>`, `queryOrder=startTimeDescending`, and `$top=1`. Azure DevOps requires the pipeline ID as a **query parameter**; `build/builds/<id>` instead retrieves a build by its build ID.
+Missing or null properties are empty CSV cells, and pipelines without builds have empty last-build cells. Empty projects still produce a header-only report.
+UTF-8 CSV output uses Python's standard `csv` escaping for commas, quotes, and newlines.
+
+INFO logs identify the organisation-wide project lookup and project count, each project's pipeline lookup, and each named pipeline's last-build lookup. API and file errors are logged and return a nonzero exit code.
+
+Run the focused unit tests from the repository root:
+
+Test JSON/CSV resources belong under `src\test\resources`. These tests use in-memory JSON data and generate CSV files in automatically cleaned temporary subdirectories of `src\test\resources`, not the application's `output` directory.
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+python -m unittest discover -s src\test -p test_ado_pipeline_reporter.py
+```
 
 ## ADO Repo Branch Reporter - Usage
 This module [ado_repo_branch_reporter](src/ado_repo_branch_reporter.py) offers a quick and easy means to extract a list of branches (refs) created against a specified Git repo whose remote is managed an ADO project.
@@ -54,7 +106,7 @@ options:
   -r REPO, --repo REPO  Mandatory: ADO Git repository to be queried. (default: None)
   -b BRANCH, --branch BRANCH
                         Optional, the name of the Git branch to be referenced. (default: None)
-  -d DIR, --dir DIR     Optional, relative path of the directory to hold the csv file of repo branches. (default: ../output)
+  -d DIR, --dir DIR     Optional, directory holding the branch CSV file to prune. (default: repository output directory)
   -f FILE, --file FILE  Optional, the name of the csv file holding the branch names. (default: None)
   -p PROXY, --proxy PROXY
                         Optional, the URL of any proxy that may need to be used when calling out to ADO. (default: None)
@@ -70,6 +122,7 @@ options:
 
 ```
 Listing repos...
+Generated branch CSV files are saved under the repository's `output` directory, regardless of the working directory.
 ```shell
 python -m ado_repo_branch_reporter -opt list -r <repo-name> -pj <ado-project> -o <ado-org-name> -tk <pat-token>
 ```

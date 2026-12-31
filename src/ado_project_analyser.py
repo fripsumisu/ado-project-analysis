@@ -4,9 +4,9 @@ from http.client import HTTPException
 import requests
 from requests import RequestException
 from requests.utils import DEFAULT_CA_BUNDLE_PATH
+from requests_utils import get_request_headers
 
 import git_repo_analyser
-from src.requests_utils import get_request_headers
 
 
 def get_repo_details(ado_repo_id: str, project_repos_url: str, headers: dict, **proxies):

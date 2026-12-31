@@ -4,6 +4,7 @@ from http.client import HTTPException
 
 import requests
 from requests import RequestException, HTTPError
+from csv_utils import write_csv_rows
 
 
 def get_repo_id(repo_name: str,
@@ -75,13 +76,9 @@ def write_csv_branch_summary(directory: str, repo_name: str, ado_branch_summary:
     headers = ["Branch_Name", "Branch_Id", "Branch_Creator"]
     # Create and write to the CSV file
     report_filename_csv = f"{directory}/{repo_name}.branches.csv"
-    with open(report_filename_csv, mode="w", newline="", encoding="utf-8") as f:
-        print(f"Writing branch summary to file: {report_filename_csv}")
-        writer = csv.writer(f)
-        # Write the header row
-        writer.writerow(headers)
-        for branch in branch_list:
-            writer.writerow(get_branch_row(branch_obj=branch))
+    print(f"Writing branch summary to file: {report_filename_csv}")
+    write_csv_rows(report_filename_csv, headers,
+                   (get_branch_row(branch_obj=branch) for branch in branch_list))
 
 
 def get_branch_row(branch_obj: dict):
